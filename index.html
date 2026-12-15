@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring SmartVU FLISR - PT PLN (Persero) UP2D Banten</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="logo-pln.png" alt="Logo PLN" class="brand-logo" />
+      <div>
+        <h1>Monitoring SmartVU FLISR — UP2D Banten</h1>
+        <p>Pemetaan Sebaran Gardu Induk (32 GI) & Status Otomasi Penyulang 20 kV</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="date-control">
+        <label for="dateSelector">Tanggal Log:</label>
+        <select id="dateSelector"></select>
+        <button id="btnAddDate" class="btn btn-secondary" title="Tambah Tanggal Baru">+ Tanggal</button>
+      </div>
+
+      <label class="btn btn-primary file-btn">
+        📂 Import Excel (.xlsx)
+        <input type="file" id="excelInput" accept=".xlsx,.xls" hidden />
+      </label>
+
+      <button id="btnResetDefault" class="btn btn-danger" title="Reset ke 32 GI Master Awal">
+        Reset Default
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Panel Kiri: Peta Interaktif -->
+    <section class="map-section">
+      <div class="kpi-bar">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Gardu Induk</span>
+          <strong id="kpiTotalGI">32</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Penyulang</span>
+          <strong id="kpiTotalFeeder">199</strong>
+        </div>
+        <div class="kpi-card kpi-auto">
+          <span class="kpi-label">Mode AUTO</span>
+          <strong id="kpiAuto">0</strong>
+        </div>
+        <div class="kpi-card kpi-manual">
+          <span class="kpi-label">Mode MANUAL</span>
+          <strong id="kpiManual">0</strong>
+        </div>
+        <div class="kpi-card kpi-nok">
+          <span class="kpi-label">Line Section NOK</span>
+          <strong id="kpiLsNok">0</strong>
+        </div>
+      </div>
+
+      <div id="map"></div>
+
+      <div class="map-legend">
+        <span><i class="dot dot-ok"></i> Normal / Semua AUTO</span>
+        <span><i class="dot dot-warn"></i> Ada Penyulang MANUAL</span>
+        <span><i class="dot dot-nok"></i> Gangguan / Line Section NOK</span>
+      </div>
+    </section>
+
+    <!-- Panel Kanan: Drill-Down 3 Tingkat -->
+    <aside class="sidebar">
+      <!-- View 1: Daftar 32 Gardu Induk -->
+      <div id="viewGIList" class="panel-view active">
+        <div class="panel-header">
+          <h2>Daftar Gardu Induk (<span id="giCountLabel">32/32</span>)</h2>
+          <input type="text" id="searchGI" class="search-input" placeholder="Cari nama GI atau penyulang..." />
+        </div>
+        <div id="giListContainer" class="scroll-list"></div>
+      </div>
+
+      <!-- View 2: Daftar Penyulang per GI -->
+      <div id="viewFeederList" class="panel-view">
+        <div class="panel-header">
+          <button id="btnBackToGI" class="btn-back">← Kembali ke Daftar GI</button>
+          <h2 id="selectedGITitle">GI CIKUPA</h2>
+          <p id="selectedGISub" class="sub-info">UP3 Cikupa • 8 Penyulang</p>
+        </div>
+        <div id="feederListContainer" class="scroll-list"></div>
+      </div>
+
+      <!-- View 3: Detail & Edit Status Penyulang -->
+      <div id="viewFeederDetail" class="panel-view">
+        <div class="panel-header">
+          <button id="btnBackToFeeders" class="btn-back">← Kembali ke Penyulang</button>
+          <h2 id="detailFeederTitle">HELM</h2>
+          <p id="detailFeederGI" class="sub-info">GI CIKUPA</p>
+        </div>
+
+        <form id="feederEditForm" class="detail-form">
+          <div class="form-group">
+            <label>Status FDIR (AUTO / MANUAL)</label>
+            <select id="editMode">
+              <option value="AUTO">AUTO</option>
+              <option value="MANUAL">MANUAL</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Line Section</label>
+            <select id="editLineSection">
+              <option value="OK">OK</option>
+              <option value="NOK">NOK</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Reclose Point</label>
+              <input type="text" id="editReclose" placeholder="UNBLOCKED" />
+            </div>
+            <div class="form-group">
+              <label>Lockout Point</label>
+              <input type="text" id="editLockout" placeholder="NORMAL" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Problem / Anomali</label>
+            <textarea id="editProblem" rows="2" placeholder="Catatan anomali / kosongkan jika normal"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Action / Tindak Lanjut</label>
+            <textarea id="editAction" rows="2" placeholder="Tindakan perbaikan di lapangan"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Hasil</label>
+            <input type="text" id="editHasil" placeholder="Status akhir" />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">Simpan Perubahan Log</button>
+        </form>
+      </div>
+    </aside>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="data-gi.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
